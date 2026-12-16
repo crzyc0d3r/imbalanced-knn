@@ -1,10 +1,9 @@
-# imbalanced-knn
+# Nearest neighbors with imbalanced classes
 
-kNN quietly fails on **imbalanced datasets**: the vote is a pure head-count
-among the k nearest neighbors, so with `k = 7` a class that only has 3
-training samples can *never* win — no matter how close its samples are to the
-test point. This repo implements and compares the two standard fixes on a
-synthetic imbalanced dataset.
+Compare uniform voting, distance-weighted voting and an adaptive
+neighborhood size on an imbalanced binary classification task. In a
+seven-neighbor vote, three votes can never form a majority. Distance
+weighting can change the outcome when the minority points are closest.
 
 ## The two fixes
 
@@ -21,11 +20,11 @@ it must be enabled explicitly.
 3. Shrink k to `k' = min(k, smallest such class count)`.
 4. Majority-vote among only the `k'` nearest neighbors.
 
-If a minority class appears in the neighborhood, k shrinks so the majority
-cannot drown it out; if it doesn't, k stays large and the vote remains
-holistic. This avoids the trap of globally lowering k (which throws away
-neighborhood information everywhere). Mainstream libraries don't ship this
-variant, so it's implemented from scratch here in NumPy.
+The neighborhood shrinks only when a represented class has fewer than
+`k` samples in the entire training set. The default stratified split has
+more than seven training examples in both classes, so dynamic k keeps
+all seven neighbors. This makes it a useful control for the distance
+weighting experiment.
 
 The experiment prints overall accuracy and **minority-class recall** for plain
 kNN, both fixes (from-scratch), and scikit-learn's uniform/distance-weighted
@@ -42,21 +41,7 @@ mistakes.
 
 ## Data flow
 
-```mermaid
-flowchart LR
-    D[Synthetic imbalanced data<br/>400 majority / 24 minority] --> S[train/test split]
-    S --> A[UniformKNN]
-    S --> B[DistanceWeightedKNN]
-    S --> C[DynamicKKNN]
-    S --> SK[sklearn KNeighborsClassifier<br/>uniform + distance]
-    A --> M[Accuracy + minority recall table]
-    B --> M
-    C --> M
-    SK --> M
-    A --> P[imbalanced_knn.png]
-    B --> P
-    C --> P
-```
+![Nearest neighbors with imbalanced classes · Architecture and data flow](docs/architecture.svg)
 
 ## Run it
 
@@ -65,9 +50,9 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Expected pattern: plain kNN posts high accuracy but poor minority recall
-(it just predicts the majority near the boundary); the distance-weighted and
-dynamic-k variants recover most of the minority recall.
+Compare the minority recall column with overall accuracy. Under the
+default split, uniform and dynamic-k voting use the same neighborhood.
+Look at the distance-weighted rows to see how proximity changes the vote.
 
 ## Reference
 
