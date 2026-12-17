@@ -7,8 +7,9 @@ weighting can change the outcome when the minority points are closest.
 
 ## The two fixes
 
-**1. Distance-weighted voting.** Each neighbor votes with weight `1/distance`
-instead of 1. A couple of very close minority samples can now outvote several
+**1. Distance-weighted voting.** A neighbor at distance $`d`$ gets weight
+$`1/(d+\epsilon)`$. The NumPy implementation uses $`\epsilon=10^{-9}`$
+to keep the weight finite at zero distance. A couple of very close minority samples can now outvote several
 farther majority samples. scikit-learn supports this out of the box —
 `KNeighborsClassifier(weights="distance")` — but it is **not the default**, so
 it must be enabled explicitly.
@@ -17,8 +18,8 @@ it must be enabled explicitly.
 
 1. Find the k nearest neighbors as usual.
 2. For each class present among them, look up its *total* training count.
-3. Shrink k to `k' = min(k, smallest such class count)`.
-4. Majority-vote among only the `k'` nearest neighbors.
+3. Let $`n_{\min}`$ be the smallest such count. Set $`k'=\min(k,n_{\min})`$.
+4. Majority-vote among only the $`k'`$ nearest neighbors.
 
 The neighborhood shrinks only when a represented class has fewer than
 `k` samples in the entire training set. The default stratified split has
